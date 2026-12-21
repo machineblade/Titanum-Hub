@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titanium Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#050505;
+  --panel:#0b0f0c;
+  --line:#1b2a20;
+  --green:#2f8f55;
+  --green-hover:#3aa365;
+  --green-deep:#14301f;
+  --text:#e6ece8;
+  --muted:#8a9a90;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:var(--text);font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:300;line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+
+/* Nav */
+header{position:sticky;top:0;z-index:10;background:rgba(5,5,5,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar{max-width:1080px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:500;font-size:18px;letter-spacing:.02em}
+.dot{width:12px;height:12px;border-radius:3px;background:var(--green)}
+nav{display:flex;gap:6px}
+nav a{padding:8px 16px;border-radius:6px;color:var(--muted);font-size:15px;font-weight:400;transition:color .15s,background .15s}
+nav a:hover{color:var(--text)}
+nav a.active{color:var(--text);background:var(--green-deep)}
+
+main{flex:1;width:100%}
+.page{display:none}
+.page.show{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* Hero */
+.hero{border-bottom:1px solid var(--line);padding:120px 24px 110px;text-align:center}
+.hero h1{font-size:clamp(40px,7vw,76px);font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.hero p{margin-top:16px;color:var(--muted);font-size:18px}
+.hero-actions{margin-top:32px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:500;font-size:15px;padding:12px 26px;border-radius:6px;background:var(--green);color:#04120a;transition:background .15s}
+.btn:hover{background:var(--green-hover)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--panel);border-color:var(--green)}
+
+/* Suggestions */
+.suggest{padding:72px 0 88px}
+.suggest-box{max-width:640px;margin:0 auto}
+.suggest h2{font-size:28px;font-weight:500;margin-bottom:6px}
+.suggest .sub{color:var(--muted);margin-bottom:22px}
+.suggest-row{display:flex;gap:10px}
+.suggest-row input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px;padding:13px 16px;border-radius:6px}
+.suggest-row input::placeholder{color:#55645b}
+.suggest-row input:focus{outline:none;border-color:var(--green)}
+#status{min-height:24px;margin-top:12px;font-size:14px;color:var(--muted)}
+#status.ok{color:#6fbf8a}
+#status.err{color:#d98a7a}
+
+/* Section heads */
+.head{padding:56px 0 32px}
+.head h1{font-size:40px;font-weight:600;letter-spacing:-.01em}
+.head p{color:var(--muted);margin-top:6px}
+
+/* Games */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;padding-bottom:88px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;transition:border-color .15s}
+.card:hover{border-color:var(--green)}
+.thumb{aspect-ratio:16/10;display:block;width:100%;object-fit:cover;background:linear-gradient(160deg,#0f1f15,#050505)}
+.card-body{padding:16px 18px 20px}
+.card h3{font-size:19px;font-weight:500}
+.card p{color:var(--muted);font-size:15px;margin:4px 0 16px}
+.card .btn{padding:9px 20px;font-size:14px}
+
+/* Images */
+.gallery{columns:3 260px;column-gap:16px;padding-bottom:88px}
+.gallery button{display:block;width:100%;margin:0 0 16px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);cursor:pointer;transition:border-color .15s}
+.gallery button:hover{border-color:var(--green)}
+.gallery img{display:block;width:100%;height:auto}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;z-index:50;padding:32px;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:6px;border:1px solid var(--line)}
+
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:22px 24px;text-align:center}
+
+@media(max-width:560px){
+  .bar{padding:14px 16px}
+  nav a{padding:8px 11px}
+  .suggest-row{flex-direction:column}
+  .hero{height:460px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="#home"><span class="dot"></span>Titanium Hub</a>
+    <nav>
+      <a href="#home" data-link="home">Home</a>
+      <a href="#games" data-link="games">Games</a>
+      <a href="#images" data-link="images">Images</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="page" id="page-home">
+    <div class="hero">
+      <h1>Games, built simply.</h1>
+      <p>Play, browse, and tell me what to make next.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#games">Play games</a>
+        <a class="btn ghost" href="#images">View images</a>
+      </div>
+    </div>
+    <div class="suggest">
+      <div class="wrap">
+        <div class="suggest-box">
+          <h2>Suggestions</h2>
+          <p class="sub">Got an idea for a game or a feature? Send it over.</p>
+          <div class="suggest-row">
+            <input id="suggestion" type="text" maxlength="500" placeholder="Type your suggestion" aria-label="Suggestion" autocomplete="off">
+            <button class="btn" id="send" type="button">Send</button>
+          </div>
+          <div id="status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAMES -->
+  <section class="page" id="page-games">
+    <div class="wrap">
+      <div class="head"><h1>Games</h1><p>Pick one and play.</p></div>
+      <div class="grid" id="games"></div>
+    </div>
+  </section>
+
+  <!-- IMAGES -->
+  <section class="page" id="page-images">
+    <div class="wrap">
+      <div class="head"><h1>Images</h1><p>Screenshots and artwork. Click an image to enlarge.</p></div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox"><img alt=""></div>
+<footer>&copy; <span id="year"></span> Titanium Hub</footer>
+
+<script src="site-data.js"></script>
+<script>
+/* ============ EDIT THIS SECTION ============ */
+const CONFIG = {
+  // Option A (recommended): create a free form at https://formspree.io, paste its ID here
+  // (the part after /f/ in the form URL). Suggestions then arrive in your email automatically.
+  formspreeId: "xdezlvwn",
+  // Option B (fallback): if the ID above is empty, Send opens the visitor's email app
+  // with the suggestion pre-filled and addressed to this email.
+  email: "you@example.com"
+};
+
+// Games and images are found automatically. Run "python3 update.py" after adding or removing files.
+const GAMES = (window.SITE_DATA && SITE_DATA.games) || [];
+const IMAGES = (window.SITE_DATA && SITE_DATA.images) || [];
+/* ============================================ */
+
+/* Placeholder art: flat green and black panel */
+function placeholder(w,h,seed){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+    <rect width="100%" height="100%" fill="#0b0f0c"/>
+    <rect x="${w*0.4}" y="${h*0.4}" width="${w*0.2}" height="${h*0.2}" rx="6" fill="#14301f" stroke="#2f8f55" stroke-width="2"/>
+  </svg>`;
+  return "data:image/svg+xml;utf8,"+encodeURIComponent(svg);
+}
+
+/* Build games */
+const gamesEl=document.getElementById("games");
+if(!GAMES.length){gamesEl.innerHTML='<p style="color:var(--muted)">No games yet. Add a folder to games/ and run update.py.</p>'}
+GAMES.forEach((g,i)=>{
+  const card=document.createElement("div");card.className="card";
+  const img=document.createElement("img");img.className="thumb";img.alt="";
+  img.src=g.image||placeholder(640,400,i+1);
+  const body=document.createElement("div");body.className="card-body";
+  const h=document.createElement("h3");h.textContent=g.title;
+  const p=document.createElement("p");p.textContent=g.desc||"";
+  const a=document.createElement("a");a.className="btn";a.textContent="Play";a.href=g.url;
+  
+  body.append(h,p,a);card.append(img,body);gamesEl.append(card);
+});
+
+/* Build gallery + lightbox */
+const galEl=document.getElementById("gallery");
+const lb=document.getElementById("lightbox"),lbImg=lb.querySelector("img");
+if(!IMAGES.length){galEl.innerHTML='<p style="color:var(--muted)">No images yet. Add files to images/ and run update.py.</p>'}
+IMAGES.forEach((im,i)=>{
+  const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Enlarge "+im.alt);
+  const img=document.createElement("img");img.alt=im.alt;
+  img.src=im.src;
+  b.append(img);
+  b.addEventListener("click",()=>{lbImg.src=img.src;lbImg.alt=im.alt;lb.classList.add("open")});
+  galEl.append(b);
+});
+lb.addEventListener("click",()=>lb.classList.remove("open"));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("open")});
+
+/* Routing */
+function route(){
+  const name=(location.hash||"#home").slice(1);
+  const page=["home","games","images"].includes(name)?name:"home";
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id==="page-"+page));
+  document.querySelectorAll("[data-link]").forEach(a=>a.classList.toggle("active",a.dataset.link===page));
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+route();
+document.getElementById("year").textContent=new Date().getFullYear();
+
+/* Suggestions */
+const input=document.getElementById("suggestion"),sendBtn=document.getElementById("send"),statusEl=document.getElementById("status");
+function setStatus(msg,cls){statusEl.textContent=msg;statusEl.className=cls||""}
+async function sendSuggestion(){
+  const text=input.value.trim();
+  if(!text){setStatus("Type a suggestion first.","err");return}
+  if(CONFIG.formspreeId){
+    sendBtn.disabled=true;
+    try{
+      const r=await fetch("https://formspree.io/f/"+CONFIG.formspreeId,{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({message:text})
+      });
+      if(!r.ok)throw new Error();
+      input.value="";setStatus("Sent. Thanks for the suggestion.","ok");
+    }catch(e){setStatus("Could not send. Check your connection and try again.","err")}
+    sendBtn.disabled=false;
+  }else{
+    location.href="mailto:"+encodeURIComponent(CONFIG.email)+"?subject="+encodeURIComponent("Website suggestion")+"&body="+encodeURIComponent(text);
+    setStatus("Your email app should open. Press send there to finish.","ok");
+  }
+}
+sendBtn.addEventListener("click",sendSuggestion);
+input.addEventListener("keydown",e=>{if(e.key==="Enter")sendSuggestion()});
+</script>
+</body>
+</html>
