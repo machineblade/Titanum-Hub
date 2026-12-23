@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>human.js — living anatomy console</title>
+<meta name="claude:search" content="A dramatic anatomy sandbox where you type code commands against a simulated human body. The figure screams, the camera zooms to the targeted part, and vital signs react. Has autocomplete.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#07171c;color:#d8f3ee;font:14px/1.4 ui-monospace,Consolas,monospace}
+#stage{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 35%,#1d4a52,#07171c 70%)}
+#hud,#log{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));pointer-events:none;text-shadow:0 1px 3px #000}
+#hud{left:12px;white-space:pre}#log{right:12px;width:min(38vw,340px);text-align:right;font-size:12px}
+canvas{display:block;width:180px;height:44px}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(680px,94vw);z-index:3}
+#in{box-sizing:border-box;width:100%;padding:15px;border:1px solid #7fe6d466;border-radius:8px;background:#0a2a3088;backdrop-filter:blur(8px);color:#fff;font:16px ui-monospace,Consolas,monospace;outline:0}
+#in:focus{border-color:#7fe6d4}
+#ac{background:#0a2a30dd;max-height:220px;overflow:auto;border-radius:8px;margin-bottom:6px}
+#ac div{padding:5px 14px;cursor:pointer}#ac div.on{background:#7fe6d4;color:#07171c}
+.fx{position:absolute;left:0;right:0;pointer-events:none;background:#000;height:0;transition:height .5s;z-index:2}
+body.cine .fx{height:9vh}
+#flash{position:absolute;inset:0;background:#c00818;opacity:0;pointer-events:none}
+#cap{position:absolute;top:13vh;width:100%;text-align:center;font:900 clamp(22px,5vw,52px) Georgia,serif;color:#ff5262;text-shadow:0 0 24px #f00;pointer-events:none}
+#gate{position:absolute;inset:0;z-index:5;background:#07171ccc;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
+button{font:inherit;background:#7fe6d4;border:0;border-radius:6px;padding:12px 22px;cursor:pointer;color:#07171c}
+#mute{position:absolute;right:12px;bottom:90px;z-index:3;padding:6px 10px}
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid meet">
+<defs>
+<linearGradient id="sk" x1="0" x2="1"><stop stop-color="#8d5540"/><stop offset=".35" stop-color="#e2a685"/><stop offset=".6" stop-color="#efbb9a"/><stop offset="1" stop-color="#90563f"/></linearGradient>
+<radialGradient id="hurt"><stop stop-color="#ff1028"/><stop offset=".5" stop-color="#b00018" stop-opacity=".8"/><stop offset="1" stop-color="#b00018" stop-opacity="0"/></radialGradient>
+</defs>
+<g id="body">
+<g id="skin" fill="url(#sk)">
+<path id="g_left_arm" d="M258 170C292 176 298 215 302 270L322 345L338 420Q350 448 340 468L332 450L330 474L322 455L316 468L314 430L292 355L272 290L256 225Z"/>
+<path id="g_right_arm" d="M142 170C108 176 102 215 98 270L78 345L62 420Q50 448 60 468L68 450L70 474L78 455L84 468L86 430L108 355L128 290L144 225Z"/>
+<path id="g_right_leg" d="M150 400Q140 480 160 570Q150 630 165 720L150 758Q165 772 190 758L188 720Q198 640 190 580L199 440Z"/>
+<path id="g_left_leg" d="M250 400Q260 480 240 570Q250 630 235 720L250 758Q235 772 210 758L212 720Q202 640 210 580L201 440Z"/>
+<path id="g_torso" d="M182 130L180 155Q160 165 138 172Q150 230 160 290Q165 330 150 400Q170 440 200 445Q230 440 250 400Q235 330 240 290Q250 230 262 172Q240 165 220 155L218 130Z"/>
+<g id="g_head"><ellipse cx="200" cy="92" rx="40" ry="52"/><ellipse cx="160" cy="95" rx="6" ry="12"/><ellipse cx="240" cy="95" rx="6" ry="12"/>
+<path fill="#2b1a14" d="M160 85Q155 32 200 34Q248 32 240 86Q232 55 208 58Q175 66 160 85Z"/>
+<path stroke="#3a2016" stroke-width="3" fill="none" d="M172 74L192 82M228 74L208 82"/>
+<g id="eyes"><ellipse cx="183" cy="90" rx="8" ry="6" fill="#fff"/><ellipse cx="217" cy="90" rx="8" ry="6" fill="#fff"/><circle cx="183" cy="90" r="2.5" fill="#24140c"/><circle cx="217" cy="90" r="2.5" fill="#24140c"/></g>
+<path fill="none" stroke="#a5684f" stroke-width="2" d="M201 90L196 108L204 109"/>
+<g id="mouth"><ellipse cx="200" cy="124" rx="13" ry="12" fill="#3b070b"/><path d="M190 117Q200 113 210 117V119H190Z" fill="#f4ead8"/><ellipse cx="200" cy="132" rx="7" ry="3" fill="#b5474d"/></g></g>
+<path fill="none" stroke="#8d5540" opacity=".5" d="M165 185Q185 195 198 180M235 185Q215 195 202 180M200 250V350M178 285Q190 292 198 285M202 285Q212 292 222 285"/>
+<circle cx="200" cy="362" r="3" fill="#8d5540"/>
+<path fill="#1f3d46" d="M153 385Q200 400 247 385L250 420L205 448L195 448L150 420Z"/>
+</g>
+<g id="organs" opacity="0" fill="none" stroke-width="3">
+<path stroke="#e9f6ef" opacity=".7" d="M200 150V390M200 185Q160 180 165 220M200 210Q162 205 168 245M200 235Q165 232 172 268M200 185Q240 180 235 220M200 210Q238 205 232 245M200 235Q235 232 228 268M170 380Q200 420 230 380M178 405L175 570L177 720M222 405L225 570L223 720M145 180L105 280L72 440M255 180L295 280L328 440"/>
+<g id="g_brain"><ellipse cx="200" cy="66" rx="30" ry="23" fill="#e59bb0"/><path stroke="#9c4f68" d="M175 66q10-18 18 0t18 0t16-4M200 45v40"/></g>
+<path id="g_right_lung" fill="#d9717d" d="M194 180Q165 185 164 262Q178 272 194 250Z"/>
+<path id="g_left_lung" fill="#d9717d" d="M207 180Q236 185 237 262Q228 270 220 265Q225 235 207 235Z"/>
+<path id="g_heart" fill="#c8102e" d="M213 256C185 238 190 215 205 221Q211 223 213 229Q218 216 229 220C242 228 235 245 213 256Z"/>
+<path id="g_liver" fill="#8a3b2a" d="M162 278Q200 268 222 284Q196 312 166 310Z"/>
+<path id="g_stomach" fill="#d98e73" d="M214 276Q244 280 232 315Q215 332 196 320Q222 310 214 276Z"/>
+<path id="g_right_kidney" fill="#9d4436" d="M178 312q-17 10 0 32q10-5 3-16q9-9-3-16Z"/>
+<path id="g_left_kidney" fill="#9d4436" d="M222 312q17 10 0 32q-10-5-3-16q-9-9 3-16Z"/>
+<path id="g_intestines" stroke="#e0a08a" stroke-width="9" d="M170 340H228Q240 355 220 357H178Q165 370 185 373H222Q232 386 200 392"/>
+</g>
+<g id="wounds"></g>
+</g>
+</svg>
+<div id="flash"></div><div class="fx" style="top:0"></div><div class="fx" style="bottom:0"></div><div id="cap"></div>
+<div id="hud"><span id="vit"></span><canvas id="ecg" width="360" height="88"></canvas></div><div id="log"></div>
+<button id="mute">Mute screams</button>
+<div id="bar"><div id="ac"></div><input id="in" autocomplete="off" spellcheck="false" aria-label="Command" placeholder="type human. then press Tab"></div>
+<div id="gate"><h1>human.js</h1><div>Contains loud screaming and flashing.<br>Browsers need one click before sound can play.</div><button id="go">Run program</button></div>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+/* ---------- anatomy tree: name x y children ---------- */
+const T=(name,x,y,kids=[],g)=>({name,x,y,g,kids:Object.fromEntries(kids.map(k=>[k.name,k]))});
+const many=(list,x,y)=>list.split(' ').map((n,i)=>T(n,x+(i%3-1)*5,y+(i%4)*3));
+const organ=(n,x,y,parts)=>T(n,x,y,many(parts,x,y),'g_'+n);
+const limb=(side,arm)=>{const s=side=='left'?1:-1,n=side+(arm?'_arm':'_leg');
+ const X=d=>200+s*d;
+ const kids=arm?[T('shoulder',X(68),188,many('deltoid clavicle scapula rotator_cuff',X(68),188)),T('bicep',X(78),240),T('humerus',X(82),250),T('elbow',X(98),310),T('radius',X(112),365),T('ulna',X(118),368),T('wrist',X(128),420),T('hand',X(135),448,many('thumb index_finger middle_finger ring_finger pinky palm',X(135),455))]
+ :[T('thigh',X(32),480,many('quadriceps hamstring femur femoral_artery',X(32),480)),T('knee',X(28),570,many('patella acl mcl meniscus',X(28),570)),T('shin',X(25),640,many('tibia fibula calf',X(25),640)),T('ankle',X(23),720,many('achilles_tendon talus',X(23),720)),T('foot',X(30),756,many('big_toe second_toe third_toe fourth_toe little_toe heel arch',X(30),756))];
+ return T(n,X(arm?100:28),arm?310:580,kids,'g_'+n)};
+const root=T('human',200,400,[
+ T('head',200,92,[organ('brain',200,66,'frontal_lobe parietal_lobe temporal_lobe occipital_lobe cerebellum brainstem hippocampus amygdala hypothalamus'),T('left_eye',217,90,many('cornea iris pupil lens retina optic_nerve',217,90)),T('right_eye',183,90,many('cornea iris pupil lens retina optic_nerve',183,90)),T('skull',200,60),T('nose',200,105),T('jaw',200,135,many('mandible molars incisors canines tongue',200,128)),T('left_ear',240,95),T('right_ear',160,95)],'g_head'),
+ T('neck',200,148,many('trachea larynx carotid_artery jugular_vein thyroid vocal_cords',200,148)),
+ T('torso',200,280,many('sternum ribcage spine diaphragm navel',200,270),'g_torso'),
+ organ('heart',213,236,'left_ventricle right_ventricle left_atrium right_atrium aorta mitral_valve tricuspid_valve sinoatrial_node septum'),
+ organ('left_lung',222,220,'upper_lobe lower_lobe bronchi alveoli pleura'),organ('right_lung',178,220,'upper_lobe middle_lobe lower_lobe bronchi alveoli'),
+ organ('liver',188,292,'left_lobe right_lobe hepatic_artery bile_duct gallbladder'),organ('stomach',225,300,'fundus antrum pylorus mucosa sphincter'),
+ organ('left_kidney',222,328,'cortex medulla nephrons ureter'),organ('right_kidney',178,328,'cortex medulla nephrons ureter'),
+ organ('intestines',200,365,'duodenum jejunum ileum colon appendix rectum'),
+ limb('left',1),limb('right',1),limb('left'),limb('right')]);
+/* cells and their insides exist on demand */
+const CELL='nucleus membrane cytoplasm mitochondria ribosomes golgi_apparatus lysosomes endoplasmic_reticulum cytoskeleton';
+const INNER={nucleus:'nucleolus chromosomes nuclear_envelope chromatin',chromosomes:'genes telomeres centromere',genes:'base_pairs promoter',base_pairs:'hydrogen_bonds atoms',atoms:'electrons protons neutrons',protons:'quarks'};
+const COUNT={cells:1000000,mitochondria:2000,chromosomes:46,genes:900,base_pairs:5000,atoms:64};
+function child(n,key){if(n.kids[key])return n.kids[key];
+ let list=n.cell?CELL:INNER[n.base]||'';if(!n.cell&&!n.base)list='cells';
+ if(!list.split(' ').includes(key))return null;
+ const c=T(key,n.x,n.y);c.base=key;c.micro=true;c.list=COUNT[key];return n.kids[key]=c}
+function item(n,i){if(!n.list||i>=n.list)return null;const c=T(n.name+'['+i+']',n.x+(i%7-3),n.y+(i%5-2));c.base=n.base;c.micro=true;c.cell=n.base=='cells';return c}
+const names=n=>[...new Set([...Object.keys(n.kids),...(n.cell?CELL:INNER[n.base]||(n.base?'':'cells')).split(' ').filter(Boolean)])];
+/* ---------- functions: verb pain emoji ---------- */
+const V={};'remove:40 rupture:35 fracture:25 shatter:35 crush:32 burn:28 freeze:18 electrocute:30 inflate:15 deflate:18 twist:20 stretch:14 squeeze:12 bruise:8 puncture:24 lacerate:22 dissolve:34 explode:45 implode:45 infect:12 inflame:10 paralyze:16 poison:22 boil:30 vaporize:45 mutate:14 necrotize:26 calcify:12 liquefy:38 tickle:0 poke:2 pinch:4 slap:6 punch:12 kick:14 numb:-15 heal:-30 regenerate:-50 sterilize:-5 massage:-10 examine:0 biopsy:5 xray:0 status:0 count:0'.split(' ').forEach(s=>{const[k,p]=s.split(':');V[k]=+p});
+const GLOBAL={revive:1,reset:1,scream:1,anesthetize:1,help:1};
+/* ---------- state ---------- */
+let hp,pain,blood,dead,dmg,gone,busy=false,numbUntil=0;var srcs,drops,pool,poolR;
+function reset(){srcs=[];drops=[];poolR=0;hp=100;pain=82;blood=5;dead=false;dmg={};gone=new Set;$('wounds').innerHTML='';$('cap').textContent='';document.querySelectorAll('[id^=g_]').forEach(e=>e.style.display='')}
+reset();
+const say=t=>{const d=document.createElement('div');d.textContent=t;$('log').prepend(d);while($('log').children.length>9)$('log').lastChild.remove()};
+/* ---------- audio ---------- */
+let ac,out,muted=false;
+function voice(f,dur,vol,type='sawtooth'){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f*.7,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+dur*.25);o.frequency.exponentialRampToValueAtTime(f*.6,t+dur);
+ l.frequency.value=rnd(7,12);lg.gain.value=f*.06;l.connect(lg).connect(o.frequency);
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.06);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ (f>150?[850,1400,2900]:[f*3]).forEach(q=>{const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=q;b.Q.value=5;o.connect(b).connect(g)});
+ g.connect(out);o.start(t);l.start(t);o.stop(t+dur);l.stop(t+dur)}
+const boom=()=>voice(55,1.2,.9,'sine');
+let screaming=0;
+/* swap this for any direct link to an audio file (.mp3, .wav, .ogg) */
+const SCREAM_URL='https://remotion.media/wilhelm-scream.wav';
+const cry=new Audio(SCREAM_URL);cry.preload='auto';cry.preservesPitch=false;
+cry.onplaying=()=>screaming=Date.now()+(cry.duration-cry.currentTime)/cry.playbackRate*1000||Date.now()+1000;
+cry.onerror=()=>say('Scream audio failed to load');
+function scream(big){if(!ac||muted||dead||Date.now()<numbUntil)return;
+ if(!big&&!cry.paused&&!cry.ended)return;
+ cry.playbackRate=big?rnd(.75,.9):rnd(.85,1.15);cry.volume=big?1:.55;cry.currentTime=0;
+ cry.play().catch(()=>{})}
+(function loop(){scream();setTimeout(loop,rnd(1500,2000))})();
+/* ---------- camera ---------- */
+let view=[0,0,400,800];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function fly(to,ms){const from=view,t0=performance.now();return new Promise(res=>{const step=t=>{let k=Math.min(1,(t-t0)/ms);k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;view=from.map((v,i)=>v+(to[i]-v)*k);$('stage').setAttribute('viewBox',view.join(' '));k<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)})}
+function svg(tag,a){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in a)e.setAttribute(k,a[k]);$('wounds').append(e);return e}
+const red=()=>['#8a0010','#6d000b','#a30716','#520007'][Math.random()*4|0];
+function bleed(n,verb){
+ if(V[verb]<0){srcs=srcs.filter(s=>Math.hypot(s.x-n.x,s.y-n.y)>40);return}
+ if(!/remove|rupture|fracture|shatter|crush|puncture|lacerate|explode|implode|liquefy|necrotize|twist|vaporize|dissolve|punch|kick/.test(verb))return;
+ let{x,y}=n;const k=n.micro?.25:1,gush=/remove|rupture|lacerate|puncture|explode|shatter/.test(verb);
+ if(/remove|explode|vaporize/.test(verb)&&/arm|leg/.test(n.g||'')){const s=/left/.test(n.g)?1:-1,arm=/arm/.test(n.g);x=200+s*(arm?58:30);y=arm?192:418}
+ let torn='';for(let i=0;i<14;i++){const a=i*.45,r=(i%2?5:rnd(9,15))*k;torn+=(i?'L':'M')+(x+Math.cos(a)*r)+' '+(y+Math.sin(a)*r*.7)}
+ svg('path',{d:torn+'Z',fill:'#2a0004',stroke:'#a30716','stroke-width':3*k});
+ for(let i=0;i<(n.micro?2:6);i++){const sx=x+rnd(-9,9)*k,sy=y+rnd(0,6)*k;
+  srcs.push({x:sx,y:sy,cx:sx,cy:sy,k,gush,len:rnd(60,330)*k,life:900,d:`M${sx} ${sy}`,el:svg('path',{fill:'none',stroke:red(),'stroke-width':rnd(2,5.5)*k,'stroke-linecap':'round',opacity:.92})})}
+ if(gush)for(let i=0;i<60;i++)drops.push({x,y,vx:rnd(-4,4)*k,vy:rnd(-6,2)*k,r:rnd(.8,3.5)*k,el:null})}
+setInterval(()=>{const beat=Math.sin(Date.now()/(dead?1e9:130));
+ for(const s of srcs){if(--s.life<0)continue;
+  if(s.cy-s.y<s.len){s.cy+=rnd(.2,1.6)*s.k*(dead?.3:1);s.cx+=rnd(-.7,.7)*s.k;s.d+=`L${s.cx} ${s.cy}`;s.el.setAttribute('d',s.d)}
+  if(Math.random()<(dead?.01:.09))drops.push({x:s.cx,y:s.cy,vx:0,vy:0,r:rnd(1.2,3)*s.k});
+  if(s.gush&&!dead&&beat>.85&&s.life>600)drops.push({x:s.x,y:s.y,vx:rnd(-3,3)*s.k,vy:rnd(-4,-1)*s.k,r:rnd(1,2.8)*s.k});
+  if(!dead)blood=Math.max(0,blood-.00012*s.k)}
+ srcs=srcs.filter(s=>s.life>=0);
+ if(!dead&&blood<2){dead=true;hp=0;pain=0;$('cap').textContent='BLED OUT';voice(880,3,.4,'square')}
+ for(const p of drops){p.el=p.el||svg('ellipse',{fill:red(),rx:p.r});p.vy+=.35;p.x+=p.vx;p.y+=p.vy;
+  p.el.setAttribute('cx',p.x);p.el.setAttribute('cy',p.y);p.el.setAttribute('ry',p.r*(1+Math.min(2,Math.abs(p.vy)/5)));
+  if(p.y>772){p.done=true;p.el.remove();poolR=Math.min(170,poolR+p.r*.12);
+   if(!pool||!pool.isConnected){pool=svg('ellipse',{cx:200,cy:775,fill:'#5c0009',opacity:.9});poolR=8}
+   pool.setAttribute('rx',poolR);pool.setAttribute('ry',poolR*.13)}}
+ drops=drops.filter(p=>!p.done)},40);
+function mark(n,verb){const s='http://www.w3.org/2000/svg',g=document.createElementNS(s,'g'),r=n.micro?5:n.g?30:16,heal=V[verb]<0;
+ let h=`<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${heal?'#4dffb0':verb=='freeze'?'#8fe4ff':verb=='burn'?'#ff8a00':'url(#hurt)'}" opacity=".75"/>`;
+ if(!heal&&V[verb]>7){let d='';for(let i=0;i<7;i++){const a=i*.9+rnd(0,.5);d+=`M${n.x} ${n.y}l${Math.cos(a)*r*.6} ${Math.sin(a)*r*.6}l${rnd(-4,4)} ${rnd(-4,8)}`}h+=`<path d="${d}" fill="none" stroke="#4a0008" stroke-width="${r/14}"/>`}
+ g.innerHTML=h;$('wounds').append(g);bleed(n,verb);if(heal)setTimeout(()=>g.remove(),2500)}
+async function act(n,verb,path){
+ if(dead&&V[verb]>0){say('The patient is dead. Run human.revive()');return}
+ busy=true;document.body.classList.add('cine');$('ac').innerHTML='';
+ const inside=!['head','neck','torso'].includes(n.name)&&!/arm|leg/.test(path.split('.')[1]||'')||/x|examine|biopsy/.test(verb);
+ const w=n.micro?30:n.g?120:75;
+ $('cap').textContent=path.replace('human.','').replace(/[._]/g,' ');boom();
+ $('organs').style.transition='opacity .8s';if(inside){$('organs').setAttribute('opacity',1);$('skin').style.opacity=.25}
+ await fly([n.x-w/2,n.y-w,w,w*2],1100);await wait(350);
+ $('cap').textContent=verb.toUpperCase()+(V[verb]>0?'!':'');
+ let p=V[verb]*(n.micro?.08:1);if(Date.now()<numbUntil&&p>0)p=0;
+ mark(n,verb);boom();
+ if(V[verb]>0){scream(true);$('flash').animate([{opacity:.7},{opacity:0},{opacity:.4},{opacity:0}],900);$('stage').animate([...Array(12)].map(()=>({transform:`translate(${rnd(-18,18)}px,${rnd(-18,18)}px)`})),800)}
+ if(['remove','vaporize','explode','dissolve','implode'].includes(verb)&&!n.micro){gone.add(path);if(n.g)$(n.g).style.display='none'}
+ if((verb=='regenerate'||verb=='heal')){[...gone].filter(g=>g.startsWith(path)).forEach(g=>gone.delete(g));if(n.g)$(n.g).style.display=''}
+ pain=Math.max(0,Math.min(100,pain+p));hp=Math.max(0,Math.min(100,hp-p*.6));if(p>10)blood=Math.max(0,blood-p/60);
+ dmg[path]=verb;
+ const vital=/human(\.head)?(\.(heart|brain))?$|\.(brainstem|aorta)$/.test(path)&&p>=22;
+ say(`${path}.${verb}() → ${V[verb]<0?'recovering':p?'tissue damage '+Math.round(p)+'%':'no harm'}`);
+ if(verb=='count')say(`${n.list||names(n).length} items`);
+ if(verb=='status'||verb=='examine')say(`${n.name}: ${gone.has(path)?'missing':'present'}; parts: ${names(n).join(', ')||'none'}`);
+ await wait(3200);
+ if(vital||hp<=0||blood<2){dead=true;hp=0;pain=0;$('cap').textContent='FLATLINE';voice(880,3,.5,'square');await wait(1500)}
+ await fly([0,0,400,800],1100);
+ $('organs').setAttribute('opacity',0);$('skin').style.opacity=1;document.body.classList.remove('cine');if(!dead)$('cap').textContent='';busy=false}
+/* ---------- parser (no eval) ---------- */
+function walk(str){const parts=str.split('.');if(parts.shift()!='human')return null;let n=root;
+ for(const s of parts){const m=s.match(/^(\w+)((\[\d+\])*)$/);if(!m)return null;n=child(n,m[1]);if(!n)return null;
+  for(const i of m[2].match(/\d+/g)||[]){n=item(n,+i);if(!n)return null}}return n}
+function run(cmd){const m=cmd.trim().replace(/;$/,'').match(/^(.*)\.(\w+)\(\)$/);
+ if(!m)return say('Syntax: human.part.verb()');const[,path,verb]=m;
+ if(path=='human'&&GLOBAL[verb]){if(verb=='revive'||verb=='reset'){reset();boom();say('Heartbeat restored')}else if(verb=='scream')scream(true);else if(verb=='anesthetize'){numbUntil=Date.now()+20000;pain=0;say('Quiet for 20 seconds')}else say('Try human.heart.left_ventricle.cells[1403].nucleus.remove()');return}
+ const n=walk(path);if(!n||!(verb in V))return say('Undefined: '+cmd);
+ if([...gone].some(g=>(path+'.').startsWith(g+'.'))&&V[verb]>=0)return say(path+' is no longer there');
+ act(n,verb,path)}
+/* ---------- autocomplete ---------- */
+const inp=$('in');let opts=[],sel=0,hist=[],hi=0;
+function suggest(){const v=inp.value;opts=[];sel=0;const d=v.lastIndexOf('.');
+ if(d<0){if('human'.startsWith(v)&&v)opts=['human']}else{const base=v.slice(0,d),q=v.slice(d+1),n=walk(base);
+  if(n){let c=n.list?[]:names(n).map(k=>{const t=child(n,k);return t.list?k+'[0]':k});
+   c=c.concat(Object.keys(V).map(k=>k+'()'),n==root?Object.keys(GLOBAL).map(k=>k+'()'):[]);
+   opts=[...new Set(c)].filter(k=>k.startsWith(q)&&k!=q).map(k=>base+'.'+k)}}
+ draw()}
+function draw(){$('ac').replaceChildren(...opts.map((o,i)=>{const d=document.createElement('div');d.textContent=o.slice(o.lastIndexOf('.')+1);if(i==sel)d.className='on';d.onmousedown=e=>{e.preventDefault();take(i)};return d}));$('ac').children[sel]?.scrollIntoView({block:'nearest'})}
+function take(i){inp.value=opts[i];suggest()}
+inp.oninput=suggest;
+inp.onkeydown=e=>{const k=e.key;
+ if(k=='Tab'){e.preventDefault();if(opts.length)take(sel)}
+ else if(k=='ArrowDown'||k=='ArrowUp'){e.preventDefault();const s=k=='ArrowDown'?1:-1;
+  if(opts.length){sel=(sel+s+opts.length)%opts.length;draw()}else{hi=Math.max(0,Math.min(hist.length,hi+s));inp.value=hist[hi]||''}}
+ else if(k=='Escape'){opts=[];draw()}
+ else if(k=='Enter'){if(!inp.value.endsWith(')')&&opts.length)return take(sel);if(busy)return;hist.push(inp.value);hi=hist.length;run(inp.value);inp.value='';opts=[];draw()}};
+/* ---------- life loop ---------- */
+const cx=$('ecg').getContext('2d');let x=0,py=44,ph=0;
+setInterval(()=>{const hr=dead?0:Math.round(60+pain);ph=(ph+hr/60*.03)%1;
+ const y=dead?44:ph<.04?8:ph<.08?70:ph>.3&&ph<.4?34:44;
+ cx.clearRect(x,0,14,88);cx.strokeStyle=dead?'#ff5262':'#7fe6d4';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,py);cx.lineTo(x+3,y);cx.stroke();x=(x+3)%360;if(!x)cx.clearRect(0,0,9,88);py=y;
+ if(muted||dead||Date.now()<numbUntil)cry.pause();
+ const yell=Date.now()<screaming&&!dead,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ $('mouth').setAttribute('transform',`translate(200 124) scale(1 ${dead?.12:yell?rnd(1,1.4):.45}) translate(-200 -124)`);
+ $('eyes').setAttribute('transform',dead?'translate(0 81) scale(1 .1)':'');
+ $('body').setAttribute('transform',yell&&!still?`translate(${rnd(-2,2)} ${rnd(-1,1)})`:'');
+ pain=dead||Date.now()<numbUntil?0:pain+(45-pain)*.002;
+ $('vit').textContent=`Heart rate ${hr} bpm\nBlood ${blood.toFixed(1)} L\nPain ${Math.round(pain)}%\nHealth ${Math.round(hp)}%`},30);
+$('go').onclick=()=>{ac=new AudioContext;out=ac.createDynamicsCompressor();out.connect(ac.destination);
+ $('gate').remove();scream(true);inp.focus()};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute screams':'Mute screams'};
+</script>
+</body>
+</html>
