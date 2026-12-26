@@ -6,6 +6,12 @@ window.SITE_DATA = {
       "desc": "",
       "url": "games/humansystem/index.html",
       "image": "games/humansystem/thumbnail.png"
+    },
+    {
+      "title": "Seedlands: open-world explorer",
+      "desc": "",
+      "url": "games/seedlands/index.html",
+      "image": ""
     }
   ],
   "images": [
